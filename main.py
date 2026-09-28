@@ -2,11 +2,10 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015')
+datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
 
-target = datas.iloc[0].values
-definitive = datas.iloc[:,0:].values
+target = datas.iloc[:,0].values
+definitive = datas.iloc[:,1:].values
 
 from sklearn.model_selection import train_test_split
 x_train,x_test,y_train,y_test = train_test_split(target,definitive,test_size=0.33,random_state=0)
-
