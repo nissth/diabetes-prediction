@@ -70,10 +70,10 @@ print(classification_report(y_test,dt_pred))
 
 # support vector machine (SVM)
 from sklearn.svm import LinearSVC
-svm = LinearSVC(random_state=0)
-svm.fit(x_train, y_train)
+svm_model = LinearSVC(random_state=0)
+svm_model.fit(x_train, y_train)
 
-svm_pred = svm.predict(x_test)
+svm_pred = svm_model.predict(x_test)
 
 svm_accuracy = accuracy_score(y_test, svm_pred) * 100
 print(f"Support Vector Machine Accuracy: {svm_accuracy:.2f}%")
@@ -128,19 +128,3 @@ print(classification_report(y_test,poly_pred))
 # Support Vector Machine Accuracy: 86.17%
 # Random Forest Model Accuracy: 85.90%
 # Polynomial Logistic Regression Accuracy: 86.63%
-
-
-
-from sklearn.ensemble import VotingClassifier
-voting_clf = VotingClassifier(
-    estimators=[
-        ('lr', lr),
-        ('rf', rf),
-        ('svm', svm)
-    ], 
-    voting='hard')
-voting_clf.fit(x_train, y_train)
-v_pred = voting_clf.predict(x_test)
-print(f"Voting Classifier Accuracy: {accuracy_score(y_test, v_pred) * 100:.2f}%")
-
-# lr,svm,rf : 86.38%
