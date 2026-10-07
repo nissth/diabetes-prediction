@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from sklearn.metrics import accuracy_score
 
 # read dataset
 datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
@@ -18,6 +19,7 @@ target = datas.iloc[:,0]
 from sklearn.model_selection import train_test_split
 x_train,x_test,y_train,y_test = train_test_split(definitive,target,test_size=0.33,random_state=0)
 
+# standardization
 from sklearn.preprocessing import StandardScaler
 sc = StandardScaler()
 x_train = sc.fit_transform(x_train)
@@ -37,9 +39,18 @@ lr.fit(x_train,y_train)
 lr_pred = lr.predict(x_test)
 
 # accuracy score
-from sklearn.metrics import accuracy_score
 lr_accuracy = accuracy_score(y_test,lr_pred) * 100
-print(f"Linear Regression Model Accuracy: {lr_accuracy:.2f}%\n")
+print(f"Linear Regression Model Accuracy: {lr_accuracy:.2f}%")
+
+# confusion matrix
+from sklearn.metrics import confusion_matrix
+lr_cm = confusion_matrix(y_test,lr_pred)
+print("Confusion Matrix: ")
+print(lr_cm)
+
+# classification report
+from sklearn.metrics import classification_report
+print(classification_report(y_test,lr_pred))
 
 # decision tree
 from sklearn.tree import DecisionTreeClassifier
@@ -49,7 +60,13 @@ dt.fit(x_train,y_train)
 dt_pred = dt.predict(x_test)
 
 dt_accuracy = accuracy_score(y_test,dt_pred) * 100
-print(f"Decision Tree Model Accuracy: {dt_accuracy:.2f}%\n")
+print(f"Decision Tree Model Accuracy: {dt_accuracy:.2f}%")
+
+dt_cm = confusion_matrix(y_test,dt_pred)
+print("Confusion Matrix: ")
+print(dt_cm)
+
+print(classification_report(y_test,dt_pred))
 
 # support vector machine (SVM)
 from sklearn.svm import LinearSVC
@@ -59,7 +76,13 @@ svm_model.fit(x_train, y_train)
 svm_pred = svm_model.predict(x_test)
 
 svm_accuracy = accuracy_score(y_test, svm_pred) * 100
-print(f"Support Vector Machine Accuracy: {svm_accuracy:.2f}%\n")
+print(f"Support Vector Machine Accuracy: {svm_accuracy:.2f}%")
+
+svm_cm = confusion_matrix(y_test,svm_pred)
+print("Confusion Matrix: ")
+print(svm_cm)
+
+print(classification_report(y_test,svm_pred))
 
 # random forest
 from sklearn.ensemble import RandomForestClassifier
@@ -69,7 +92,13 @@ rf.fit(x_train, y_train)
 rf_pred = rf.predict(x_test)
 
 rf_accuracy = accuracy_score(y_test, rf_pred) * 100
-print(f"Random Forest Model Accuracy: {rf_accuracy:.2f}%\n")
+print(f"Random Forest Model Accuracy: {rf_accuracy:.2f}%")
+
+rf_cm = confusion_matrix(y_test,rf_pred)
+print("Confusion Matrix: ")
+print(rf_cm)
+
+print(classification_report(y_test,rf_pred))
 
 # polynomial regression
 from sklearn.preprocessing import PolynomialFeatures
@@ -83,4 +112,19 @@ poly_lr.fit(x_train_poly, y_train)
 poly_pred = poly_lr.predict(x_test_poly)
 
 poly_accuracy = accuracy_score(y_test, poly_pred) * 100
-print(f"Polynomial Logistic Regression Accuracy: {poly_accuracy:.2f}%\n")
+print(f"Polynomial Logistic Regression Accuracy: {poly_accuracy:.2f}%")
+
+poly_cm = confusion_matrix(y_test,poly_pred)
+print("Confusion Matrix: ")
+print(poly_cm)
+
+print(classification_report(y_test,poly_pred))
+
+
+# --------------------------------------------------
+
+# Linear Regression Model Accuracy: 86.32%
+# Decision Tree Model Accuracy: 79.46%
+# Support Vector Machine Accuracy: 86.17%
+# Random Forest Model Accuracy: 85.90%
+# Polynomial Logistic Regression Accuracy: 86.63%
