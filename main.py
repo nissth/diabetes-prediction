@@ -7,10 +7,12 @@ def print_metrics(x,y):
     # accuracy score
     accuracy = accuracy_score(x,y) * 100
     print(f"Model Accuracy: {accuracy:.2f}%")
+
     # confusion matrix
     cm = confusion_matrix(x,y)
     print("Confusion Matrix: ")
     print(cm)
+
     # classification report
     print(classification_report(x,y))
 
@@ -101,6 +103,22 @@ bestparameters = grid_search.best_params_
 print(bestresult)
 print(bestparameters)
 
+-----------------------------------------------------------------------------------------------
+
+# grid search, parameter optimization and model selection
+# parameters
+p = [{'C':[1,2,3,4,5], 'kernel': ['linear']},
+     {'C': [1,10,100,1000], 'kernel':['rbf'], 'gamma':[1,0.5,0.1,0.01,0.001]}]
+
+from sklearn.model_selection import GridSearchCV
+gs = GridSearchCV(estimator=classifier, param_grid=p, scoring='accuracy', cv=10, n_jobs=-1)
+
+grid_search = gs.fit(x_train,y_train)
+bestresult = grid_search.best_score_
+bestparameters = grid_search.best_params_
+
+print(bestresult)
+print(bestparameters)
 """
 
 # polynomial regression
@@ -152,3 +170,13 @@ print_metrics(y_test,v_pred)
 # Voting Classifier Accuracy: 86.38% (lr,svm,rf - hard)
 
 # --------------------------------------------------
+
+
+"""
+# k-fold cross validation
+from sklearn.model_selection import cross_val_score
+cvs = cross_val_score(estimator= classifier, X=x_train, y=y_train, cv=4) 
+# cv = cross-validation splitting strategy, in tis example dataset splits into 4 parts
+print(cvs.mean())
+print(cvs.std())
+"""
