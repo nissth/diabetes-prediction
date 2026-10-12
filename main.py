@@ -1,12 +1,18 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn.metrics import accuracy_score, confusion_matrix
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 
-def print_confusion_matrix(x,y):
+def print_metrics(x,y):
+    # accuracy score
+    accuracy = accuracy_score(x,y) * 100
+    print(f"Model Accuracy: {accuracy:.2f}%")
+    # confusion matrix
     cm = confusion_matrix(x,y)
     print("Confusion Matrix: ")
     print(cm)
+    # classification report
+    print(classification_report(x,y))
 
 # read dataset
 datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
@@ -47,16 +53,8 @@ lr.fit(x_train_selected,y_train)
 
 lr_pred = lr.predict(x_test_selected)
 
-# accuracy score
-lr_accuracy = accuracy_score(y_test,lr_pred) * 100
-print(f"Linear Regression Model Accuracy: {lr_accuracy:.2f}%")
-
-# confusion matrix
-print_confusion_matrix(y_test,lr_pred)
-
-# classification report
-from sklearn.metrics import classification_report
-print(classification_report(y_test,lr_pred))
+print("Linear Regression")
+print_metrics(y_test,lr_pred)
 
 # decision tree
 from sklearn.tree import DecisionTreeClassifier
@@ -65,11 +63,8 @@ dt.fit(x_train_selected,y_train)
 
 dt_pred = dt.predict(x_test_selected)
 
-dt_accuracy = accuracy_score(y_test,dt_pred) * 100
-print(f"Decision Tree Model Accuracy: {dt_accuracy:.2f}%")
-
-print_confusion_matrix(y_test,dt_pred)
-print(classification_report(y_test,dt_pred))
+print("Decision Tree")
+print_metrics(y_test,dt_pred)
 
 # support vector machine (SVM)
 from sklearn.svm import LinearSVC
@@ -78,11 +73,8 @@ svm_model.fit(x_train_selected, y_train)
 
 svm_pred = svm_model.predict(x_test_selected)
 
-svm_accuracy = accuracy_score(y_test, svm_pred) * 100
-print(f"Support Vector Machine Accuracy: {svm_accuracy:.2f}%")
-
-print_confusion_matrix(y_test,svm_pred)
-print(classification_report(y_test,svm_pred))
+print("Support Vector Machine")
+print_metrics(y_test,svm_pred)
 
 # random forest
 from sklearn.ensemble import RandomForestClassifier
@@ -91,11 +83,8 @@ rf.fit(x_train_selected, y_train)
 
 rf_pred = rf.predict(x_test_selected)
 
-rf_accuracy = accuracy_score(y_test, rf_pred) * 100
-print(f"Random Forest Model Accuracy: {rf_accuracy:.2f}%")
-
-print_confusion_matrix(y_test,rf_pred)
-print(classification_report(y_test,rf_pred))
+print("Random Forest")
+print_metrics(y_test,rf_pred)
 
 """
 from sklearn.model_selection import GridSearchCV
@@ -125,13 +114,20 @@ poly_lr.fit(x_train_poly, y_train)
 
 poly_pred = poly_lr.predict(x_test_poly)
 
-poly_accuracy = accuracy_score(y_test, poly_pred) * 100
-print(f"Polynomial Logistic Regression Accuracy: {poly_accuracy:.2f}%")
+print("Polynomial Logistic Regression")
+print_metrics(y_test,poly_pred)
 
-print_confusion_matrix(y_test,poly_pred)
-print(classification_report(y_test,poly_pred))
+"""
+from xgboost import XGBClassifier
+xgb = XGBClassifier()
+xgb.fit(x_train_selected,y_train)
 
-# from xgboost import XGBClassifier
+xgb_pred = xgb.predict(x_test_selected)
+
+print("XGBoost")
+print_metrics(y_test,xgb_pred)
+
+"""
 
 from sklearn.ensemble import VotingClassifier
 voting_clf = VotingClassifier(
@@ -142,11 +138,9 @@ voting_clf = VotingClassifier(
     voting='hard')
 voting_clf.fit(x_train_selected, y_train)
 v_pred = voting_clf.predict(x_test_selected)
-print(f"Voting Classifier Accuracy: {accuracy_score(y_test, v_pred) * 100:.2f}%")
 
-print_confusion_matrix(y_test,v_pred)
-print(classification_report(y_test,v_pred))
-
+print("Voting Classifier (lr,svm,rf - hard)")
+print_metrics(y_test,v_pred)
 
 # --------------------------------------------------
 
