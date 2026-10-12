@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import seaborn as sns
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 
 def print_metrics(x,y):
@@ -16,8 +17,23 @@ def print_metrics(x,y):
     # classification report
     print(classification_report(x,y))
 
+def plot_correlation_heatmap(x):
+    corr = x.corr()
+    plt.figure(figsize=(10,10))
+    sns.heatmap(corr, annot=True, fmt=".2f")
+    plt.title("Correlation of Features")
+    plt.show()
+
 # read dataset
 datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
+
+# print(datas.describe())
+# datas.info()
+
+#sns.pairplot(datas,hue = "Diabetes_binary")
+#plt.show()
+
+plot_correlation_heatmap(datas)
 
 # print(datas.isna().sum()) # null value count is equal to 0
 
@@ -179,4 +195,7 @@ cvs = cross_val_score(estimator= classifier, X=x_train, y=y_train, cv=4)
 # cv = cross-validation splitting strategy, in tis example dataset splits into 4 parts
 print(cvs.mean())
 print(cvs.std())
+
+
+from sklearn.model_selection import KFold
 """
