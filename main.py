@@ -1,7 +1,12 @@
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+def print_confusion_matrix(x,y):
+    cm = confusion_matrix(x,y)
+    print("Confusion Matrix: ")
+    print(cm)
 
 # read dataset
 datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
@@ -47,10 +52,7 @@ lr_accuracy = accuracy_score(y_test,lr_pred) * 100
 print(f"Linear Regression Model Accuracy: {lr_accuracy:.2f}%")
 
 # confusion matrix
-from sklearn.metrics import confusion_matrix
-lr_cm = confusion_matrix(y_test,lr_pred)
-print("Confusion Matrix: ")
-print(lr_cm)
+print_confusion_matrix(y_test,lr_pred)
 
 # classification report
 from sklearn.metrics import classification_report
@@ -66,10 +68,7 @@ dt_pred = dt.predict(x_test_selected)
 dt_accuracy = accuracy_score(y_test,dt_pred) * 100
 print(f"Decision Tree Model Accuracy: {dt_accuracy:.2f}%")
 
-dt_cm = confusion_matrix(y_test,dt_pred)
-print("Confusion Matrix: ")
-print(dt_cm)
-
+print_confusion_matrix(y_test,dt_pred)
 print(classification_report(y_test,dt_pred))
 
 # support vector machine (SVM)
@@ -82,10 +81,7 @@ svm_pred = svm_model.predict(x_test_selected)
 svm_accuracy = accuracy_score(y_test, svm_pred) * 100
 print(f"Support Vector Machine Accuracy: {svm_accuracy:.2f}%")
 
-svm_cm = confusion_matrix(y_test,svm_pred)
-print("Confusion Matrix: ")
-print(svm_cm)
-
+print_confusion_matrix(y_test,svm_pred)
 print(classification_report(y_test,svm_pred))
 
 # random forest
@@ -98,11 +94,25 @@ rf_pred = rf.predict(x_test_selected)
 rf_accuracy = accuracy_score(y_test, rf_pred) * 100
 print(f"Random Forest Model Accuracy: {rf_accuracy:.2f}%")
 
-rf_cm = confusion_matrix(y_test,rf_pred)
-print("Confusion Matrix: ")
-print(rf_cm)
-
+print_confusion_matrix(y_test,rf_pred)
 print(classification_report(y_test,rf_pred))
+
+"""
+from sklearn.model_selection import GridSearchCV
+params = [{'n_estimators': [50], 'criterion' : ['entropy']},
+          {'n_estimators': [100], 'criterion' : ['entropy']},
+          {'n_estimators': [200], 'criterion' : ['entropy']}
+    ]
+gs = GridSearchCV(estimator=rf, param_grid=params, scoring='accuracy', cv=10, n_jobs=-1)
+
+grid_search = gs.fit(x_train,y_train)
+bestresult = grid_search.best_score_
+bestparameters = grid_search.best_params_
+
+print(bestresult)
+print(bestparameters)
+
+"""
 
 # polynomial regression
 from sklearn.preprocessing import PolynomialFeatures
@@ -118,11 +128,25 @@ poly_pred = poly_lr.predict(x_test_poly)
 poly_accuracy = accuracy_score(y_test, poly_pred) * 100
 print(f"Polynomial Logistic Regression Accuracy: {poly_accuracy:.2f}%")
 
-poly_cm = confusion_matrix(y_test,poly_pred)
-print("Confusion Matrix: ")
-print(poly_cm)
-
+print_confusion_matrix(y_test,poly_pred)
 print(classification_report(y_test,poly_pred))
+
+# from xgboost import XGBClassifier
+
+from sklearn.ensemble import VotingClassifier
+voting_clf = VotingClassifier(
+    estimators=[
+        ('lr', lr),
+        ('rf', rf),
+        ('svm', svm_model)], 
+    voting='hard')
+voting_clf.fit(x_train_selected, y_train)
+v_pred = voting_clf.predict(x_test_selected)
+print(f"Voting Classifier Accuracy: {accuracy_score(y_test, v_pred) * 100:.2f}%")
+
+print_confusion_matrix(y_test,v_pred)
+print(classification_report(y_test,v_pred))
+
 
 # --------------------------------------------------
 
@@ -131,18 +155,6 @@ print(classification_report(y_test,poly_pred))
 # Support Vector Machine Accuracy: 86.17%
 # Random Forest Model Accuracy: 85.90%
 # Polynomial Logistic Regression Accuracy: 86.63%
+# Voting Classifier Accuracy: 86.38% (lr,svm,rf - hard)
 
-
-from sklearn.ensemble import VotingClassifier
-voting_clf = VotingClassifier(
-    estimators=[
-        ('lr', lr),
-        ('rf', rf),
-        ('svm', svm_model)
-    ], 
-    voting='hard')
-voting_clf.fit(x_train_selected, y_train)
-v_pred = voting_clf.predict(x_test_selected)
-print(f"Voting Classifier Accuracy: {accuracy_score(y_test, v_pred) * 100:.2f}%")
-
-# lr,svm,rf - hard: 86.38%
+# --------------------------------------------------
