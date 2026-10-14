@@ -33,7 +33,7 @@ datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
 #sns.pairplot(datas,hue = "Diabetes_binary")
 #plt.show()
 
-plot_correlation_heatmap(datas)
+# plot_correlation_heatmap(datas)
 
 # print(datas.isna().sum()) # null value count is equal to 0
 
@@ -55,10 +55,10 @@ x_train = sc.fit_transform(x_train)
 x_test = sc.transform(x_test)
 
 from sklearn.feature_selection import SelectKBest, f_classif
-selected = SelectKBest(score_func=f_classif, k='all')
+selected = SelectKBest(score_func=f_classif, k=20)
 selected.fit_transform(x_train,y_train)
-# print(selected.get_support())
-# print(selected.pvalues_)
+print(selected.get_support())
+print(selected.pvalues_)
 # print(selected.scores_)
 
 x_train_selected = selected.fit_transform(x_train, y_train)
@@ -96,46 +96,27 @@ print_metrics(y_test,svm_pred)
 
 # random forest
 from sklearn.ensemble import RandomForestClassifier
-rf = RandomForestClassifier(n_estimators=100,random_state=0,criterion='entropy')
-rf.fit(x_train_selected, y_train)
+rf_base = RandomForestClassifier(random_state=0,criterion='entropy')
 
+from sklearn.model_selection import GridSearchCV
+params = [{'n_estimators': [50,100,200], 
+            'max_depth' : [10,20]},
+    ]
+gs = GridSearchCV(estimator=rf_base, param_grid=params, scoring='accuracy', cv=5, n_jobs=-1)
+
+grid_search = gs.fit(x_train_selected,y_train)
+bestresult = grid_search.best_score_
+bestparameters = grid_search.best_params_
+
+print(bestresult)
+print(bestparameters)
+
+rf = grid_search.best_estimator_
 rf_pred = rf.predict(x_test_selected)
 
 print("Random Forest")
 print_metrics(y_test,rf_pred)
 
-"""
-from sklearn.model_selection import GridSearchCV
-params = [{'n_estimators': [50], 'criterion' : ['entropy']},
-          {'n_estimators': [100], 'criterion' : ['entropy']},
-          {'n_estimators': [200], 'criterion' : ['entropy']}
-    ]
-gs = GridSearchCV(estimator=rf, param_grid=params, scoring='accuracy', cv=10, n_jobs=-1)
-
-grid_search = gs.fit(x_train,y_train)
-bestresult = grid_search.best_score_
-bestparameters = grid_search.best_params_
-
-print(bestresult)
-print(bestparameters)
-
------------------------------------------------------------------------------------------------
-
-# grid search, parameter optimization and model selection
-# parameters
-p = [{'C':[1,2,3,4,5], 'kernel': ['linear']},
-     {'C': [1,10,100,1000], 'kernel':['rbf'], 'gamma':[1,0.5,0.1,0.01,0.001]}]
-
-from sklearn.model_selection import GridSearchCV
-gs = GridSearchCV(estimator=classifier, param_grid=p, scoring='accuracy', cv=10, n_jobs=-1)
-
-grid_search = gs.fit(x_train,y_train)
-bestresult = grid_search.best_score_
-bestparameters = grid_search.best_params_
-
-print(bestresult)
-print(bestparameters)
-"""
 
 # polynomial regression
 from sklearn.preprocessing import PolynomialFeatures
@@ -151,7 +132,7 @@ poly_pred = poly_lr.predict(x_test_poly)
 print("Polynomial Logistic Regression")
 print_metrics(y_test,poly_pred)
 
-"""
+# xgboost
 from xgboost import XGBClassifier
 xgb = XGBClassifier()
 xgb.fit(x_train_selected,y_train)
@@ -160,8 +141,6 @@ xgb_pred = xgb.predict(x_test_selected)
 
 print("XGBoost")
 print_metrics(y_test,xgb_pred)
-
-"""
 
 from sklearn.ensemble import VotingClassifier
 voting_clf = VotingClassifier(
@@ -181,21 +160,19 @@ print_metrics(y_test,v_pred)
 # Linear Regression Model Accuracy: 86.32%
 # Decision Tree Model Accuracy: 79.46%
 # Support Vector Machine Accuracy: 86.17%
-# Random Forest Model Accuracy: 85.90%
+# Random Forest Model Accuracy: 86.36%
 # Polynomial Logistic Regression Accuracy: 86.63%
-# Voting Classifier Accuracy: 86.38% (lr,svm,rf - hard)
+# XGBoost Accuracy: 86.50%
+# Voting Classifier Accuracy: 86.30% (lr,svm,rf - hard)
 
 # --------------------------------------------------
 
 
-"""
+
 # k-fold cross validation
 from sklearn.model_selection import cross_val_score
-cvs = cross_val_score(estimator= classifier, X=x_train, y=y_train, cv=4) 
-# cv = cross-validation splitting strategy, in tis example dataset splits into 4 parts
-print(cvs.mean())
-print(cvs.std())
+cvs = cross_val_score(estimator= rf, X=x_train_selected, y=y_train, cv=5, scoring='accuracy') 
+# cv = cross-validation splitting strategy
+print(f"K-Fold Cross Validation Accuracy: {cvs.mean() * 100:.2f}%")
+print(f"K-Fold Standart Deviation: {cvs.std():.4f}")
 
-
-from sklearn.model_selection import KFold
-"""
