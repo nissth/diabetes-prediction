@@ -22,13 +22,16 @@ def plot_correlation_heatmap(x):
     plt.figure(figsize=(10,10))
     sns.heatmap(corr, annot=True, fmt=".2f")
     plt.title("Correlation of Features")
-    plt.show()
+    plt.show(block=False)
 
 # read dataset
 datas = pd.read_csv('diabetes_binary_health_indicators_BRFSS2015.csv')
 
 # print(datas.describe())
 # datas.info()
+# Diabetes_binary:
+# 0.0    218334
+# 1.0     35346
 
 plot_correlation_heatmap(datas)
 
@@ -63,13 +66,24 @@ x_test_selected = selected.transform(x_test)
 
 # logistic regression
 from sklearn.linear_model import LogisticRegression
-lr = LogisticRegression()
+
+# normal logistic regression
+lr = LogisticRegression(max_iter=1000)
 lr.fit(x_train_selected,y_train)
 
 lr_pred = lr.predict(x_test_selected)
 
-print("Linear Regression")
+print("Logistic Regression (Normal)")
 print_metrics(y_test,lr_pred)
+
+# balanced logistic regression
+lr_balanced = LogisticRegression(class_weight="balanced", max_iter=1000)
+lr_balanced.fit(x_train_selected, y_train)
+
+lr_balanced_pred = lr_balanced.predict(x_test_selected)
+
+print("Logistic Regression (Balanced)")
+print_metrics(y_test, lr_balanced_pred)
 
 # decision tree
 from sklearn.tree import DecisionTreeClassifier
@@ -81,6 +95,15 @@ dt_pred = dt.predict(x_test_selected)
 print("Decision Tree")
 print_metrics(y_test,dt_pred)
 
+# balanced decision tree
+dt_balanced = DecisionTreeClassifier(random_state=0, class_weight="balanced")
+dt_balanced.fit(x_train_selected, y_train)
+
+dt_balanced_pred = dt_balanced.predict(x_test_selected)
+
+print("Decision Tree (Balanced)")
+print_metrics(y_test, dt_balanced_pred)
+
 # support vector machine (SVM)
 from sklearn.svm import LinearSVC
 svm_model = LinearSVC(random_state=0)
@@ -90,6 +113,15 @@ svm_pred = svm_model.predict(x_test_selected)
 
 print("Support Vector Machine")
 print_metrics(y_test,svm_pred)
+
+# balanced support vector machine
+svm_balanced = LinearSVC(random_state=0, class_weight="balanced", max_iter=5000)
+svm_balanced.fit(x_train_selected, y_train)
+
+svm_balanced_pred = svm_balanced.predict(x_test_selected)
+
+print("Support Vector Machine (Balanced)")
+print_metrics(y_test, svm_balanced_pred)
 
 # random forest
 from sklearn.ensemble import RandomForestClassifier
@@ -114,6 +146,21 @@ rf_pred = rf.predict(x_test_selected)
 print("Random Forest")
 print_metrics(y_test,rf_pred)
 
+# balanced random forest
+rf_balanced_base = RandomForestClassifier(random_state=0, criterion="entropy", class_weight="balanced")
+
+gs_balanced = GridSearchCV(estimator=rf_balanced_base, param_grid=params, scoring="accuracy", cv=5, n_jobs=-1)
+
+gs_balanced.fit(x_train_selected, y_train)
+
+print("Best CV Accuracy (Balanced Random Forest):", gs_balanced.best_score_)
+print("Best Parameters (Balanced Random Forest):", gs_balanced.best_params_)
+
+rf_balanced = gs_balanced.best_estimator_
+rf_balanced_pred = rf_balanced.predict(x_test_selected)
+
+print("Random Forest (Balanced)")
+print_metrics(y_test, rf_balanced_pred)
 
 # polynomial regression
 from sklearn.preprocessing import PolynomialFeatures
@@ -200,27 +247,119 @@ plt.ylabel('True Positive Rate (TPR)', fontsize=12)
 plt.title('ROC Curve Comparsion of Most Succesful Models', fontsize=14)
 plt.legend(loc="lower right", fontsize=11)
 plt.grid(True)
-plt.show()
+plt.show(block=False)
 
-# accuracy comparision
-model_names = ['Log. Reg.', 'Decision Tree', 'SVM', 'Random Forest', 'Poly. LR', 'XGBoost', 'Voting Clf']
-accuracies = [86.33, 79.49, 86.17, 86.37, 86.64, 86.39, 86.31]
+# Model comparison table
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
-plt.figure(figsize=(10, 6))
-barplot = sns.barplot(x=model_names, y=accuracies, palette='viridis')
+models = {
+    "Logistic Regression": (lr, x_test_selected),
+    "Logistic Regression (Balanced)": (lr_balanced, x_test_selected),
+    "Decision Tree": (dt, x_test_selected),
+    "Decision Tree (Balanced)": (dt_balanced, x_test_selected),
+    "SVM": (svm_model, x_test_selected),
+    "SVM (Balanced)": (svm_balanced, x_test_selected),
+    "Random Forest": (rf, x_test_selected),
+    "Random Forest (Balanced)": (rf_balanced, x_test_selected),
+    "Polynomial Logistic Regression": (poly_lr, x_test_poly),
+    "XGBoost": (xgb, x_test_selected),
+    "Voting Classifier": (voting_clf, x_test_selected),
+}
 
-plt.title('Model Comparision - Accuracy', fontsize=14)
-plt.xlabel('Models', fontsize=12)
-plt.ylabel('Accuracy (%)', fontsize=12)
-plt.ylim([75, 90])
+results = []
 
-for p in barplot.patches:
-    barplot.annotate(f"%{p.get_height():.2f}", 
-                     (p.get_x() + p.get_width() / 2., p.get_height()), 
-                     ha='center', va='center', 
-                     xytext=(0, 8), 
-                     textcoords='offset points', fontsize=10)
+for name, (model, X_test) in models.items():
+    predictions = model.predict(X_test)
 
-plt.xticks(rotation=15)
+    results.append(
+        {
+            "Model": name,
+            "Accuracy": accuracy_score(y_test, predictions),
+            "Precision (Class 1)": precision_score(
+                y_test, predictions, pos_label=1, zero_division=0
+            ),
+            "Recall (Class 1)": recall_score(
+                y_test, predictions, pos_label=1, zero_division=0
+            ),
+            "F1-score (Class 1)": f1_score(
+                y_test, predictions, pos_label=1, zero_division=0
+            ),
+        }
+    )
+
+results_df = pd.DataFrame(results)
+print(results_df.round(4).to_string(index=False))
+
+
+# Model comparison graphs
+
+# 1-Accuracy comparison
+accuracy_df = results_df.copy()
+accuracy_df["Accuracy (%)"] = accuracy_df["Accuracy"] * 100
+
+plt.figure(figsize=(12, 7))
+ax = sns.barplot(
+    data=accuracy_df,
+    x="Accuracy (%)",
+    y="Model",
+    hue="Model",
+    palette="viridis",
+    legend=False,
+)
+
+plt.title("Model Comparison - Accuracy")
+plt.xlabel("Accuracy (%)")
+plt.ylabel("Model")
+plt.xlim(0, 100)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt="%.2f%%", padding=3)
+
+plt.tight_layout()
+plt.show(block=False)
+
+
+# 2-Recall comparison
+plt.figure(figsize=(12, 7))
+ax = sns.barplot(
+    data=results_df,
+    x="Recall (Class 1)",
+    y="Model",
+    hue="Model",
+    palette="viridis",
+    legend=False,
+)
+
+plt.title("Model Comparison - Recall (Diabetes Class)")
+plt.xlabel("Recall")
+plt.ylabel("Model")
+plt.xlim(0, 1)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt="%.3f", padding=3)
+
+plt.tight_layout()
+plt.show(block=False)
+
+
+# 3-F1-score comparison
+plt.figure(figsize=(12, 7))
+ax = sns.barplot(
+    data=results_df,
+    x="F1-score (Class 1)",
+    y="Model",
+    hue="Model",
+    palette="viridis",
+    legend=False,
+)
+
+plt.title("Model Comparison - F1-score (Diabetes Class)")
+plt.xlabel("F1-score")
+plt.ylabel("Model")
+plt.xlim(0, 1)
+
+for container in ax.containers:
+    ax.bar_label(container, fmt="%.3f", padding=3)
+
 plt.tight_layout()
 plt.show()
