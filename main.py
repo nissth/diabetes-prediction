@@ -206,19 +206,6 @@ cvs = cross_val_score(estimator= rf, X=x_train_selected, y=y_train, cv=5, scorin
 print(f"K-Fold Cross Validation Accuracy: {cvs.mean() * 100:.2f}%")
 print(f"K-Fold Standart Deviation: {cvs.std():.4f}")
 
-# --------------------------------------------------
-
-# Linear Regression Model Accuracy: 86.33%
-# Decision Tree Model Accuracy: 79.49%
-# Support Vector Machine Accuracy: 86.17%
-# Random Forest Model Accuracy: 86.37%
-# Polynomial Logistic Regression Accuracy: 86.64%
-# XGBoost Accuracy: 86.39%
-# Voting Classifier Accuracy: 86.31% (lr,svm,rf - hard)
-# K-Fold Cross Validation Accuracy: 86.62%
-
-# --------------------------------------------------
-
 # roc curve, auc
 from sklearn.metrics import roc_curve, auc
 models_for_roc = {
@@ -363,3 +350,11 @@ for container in ax.containers:
 
 plt.tight_layout()
 plt.show()
+
+'''
+                          Model  Accuracy  Precision (Class 1)  Recall (Class 1)  F1-score (Class 1)
+Logistic Regression (Balanced)    0.7297               0.3147            0.7724              0.4472
+      Decision Tree (Balanced)    0.7992               0.2899            0.2889              0.2894
+                SVM (Balanced)    0.7255               0.3116            0.7767              0.4447
+      Random Forest (Balanced)    0.7980               0.3688            0.6010              0.4571
+'''
