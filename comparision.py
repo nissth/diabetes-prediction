@@ -1,8 +1,11 @@
+import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+os.makedirs("comparison_graphs", exist_ok=True)
 
 def print_metrics(x,y):
     # accuracy score
@@ -22,6 +25,7 @@ def plot_correlation_heatmap(x):
     plt.figure(figsize=(10,10))
     sns.heatmap(corr, annot=True, fmt=".2f")
     plt.title("Correlation of Features")
+    plt.savefig("comparison_graphs/correlation_heatmap.png", dpi=300, bbox_inches="tight")
     plt.show(block=False)
 
 # read dataset
@@ -37,14 +41,29 @@ plot_correlation_heatmap(datas)
 
 # print(datas.isna().sum()) # null value count is equal to 0
 
-# create data frames 
+# create data frames
 definitive = datas.iloc[:,1:]
 target = datas.iloc[:,0]
 
 # print(definitive.head())
 # print(target.head())
 
-# split the datas into train and test 
+# Class Distribution
+plt.figure(figsize=(7, 5))
+ax = sns.countplot(x=target, hue=target, palette="viridis", legend=False)
+plt.xticks([0, 1], ["No Diabetes", "Diabetes"])
+plt.xlabel("Diabetes Status")
+plt.ylabel("Number of Samples")
+plt.title("Class Distribution in Dataset")
+
+for container in ax.containers:
+    ax.bar_label(container, fmt="%d")
+
+plt.tight_layout()
+plt.savefig("comparison_graphs/class_distribution.png", dpi=300, bbox_inches="tight")
+plt.show(block=False)
+
+# split the datas into train and test
 from sklearn.model_selection import train_test_split
 x_train,x_test,y_train,y_test = train_test_split(definitive,target,test_size=0.33,random_state=0)
 
@@ -162,7 +181,7 @@ rf_balanced_pred = rf_balanced.predict(x_test_selected)
 print("Random Forest (Balanced)")
 print_metrics(y_test, rf_balanced_pred)
 
-# polynomial regression
+# polynomial logistic regression
 from sklearn.preprocessing import PolynomialFeatures
 poly = PolynomialFeatures(degree=2, include_bias=False)
 x_train_poly = poly.fit_transform(x_train_selected)
@@ -175,6 +194,14 @@ poly_pred = poly_lr.predict(x_test_poly)
 
 print("Polynomial Logistic Regression")
 print_metrics(y_test,poly_pred)
+
+# balanced polynomial logistic regression
+poly_lr_balanced = LogisticRegression(class_weight="balanced", max_iter=1000)
+poly_lr_balanced.fit(x_train_poly, y_train)
+poly_balanced_pred = poly_lr_balanced.predict(x_test_poly)
+
+print("Polynomial Logistic Regression (Balanced)")
+print_metrics(y_test, poly_balanced_pred)
 
 # xgboost
 from xgboost import XGBClassifier
@@ -199,6 +226,15 @@ v_pred = voting_clf.predict(x_test_selected)
 print("Voting Classifier (lr,svm,rf - hard)")
 print_metrics(y_test,v_pred)
 
+# balanced xgboost
+scale_pos_weight = (y_train == 0).sum() / (y_train == 1).sum()
+xgb_balanced = XGBClassifier(scale_pos_weight=scale_pos_weight)
+xgb_balanced.fit(x_train_selected, y_train)
+xgb_balanced_pred = xgb_balanced.predict(x_test_selected)
+
+print("XGBoost (Balanced)")
+print_metrics(y_test, xgb_balanced_pred)
+
 # k-fold cross validation
 from sklearn.model_selection import cross_val_score
 cvs = cross_val_score(estimator= rf, X=x_train_selected, y=y_train, cv=5, scoring='accuracy') 
@@ -209,21 +245,39 @@ print(f"K-Fold Standart Deviation: {cvs.std():.4f}")
 # roc curve, auc
 from sklearn.metrics import roc_curve, auc
 models_for_roc = {
-    'Polynomial LR': poly_lr,
-    'XGBoost': xgb,
-    'Random Forest': rf,
-    'Logistic Regression': lr
+    "Polynomial LR": poly_lr,
+    "Polynomial LR (Balanced)": poly_lr_balanced,
+    "XGBoost": xgb,
+    "XGBoost (Balanced)": xgb_balanced,
+    "Random Forest": rf,
+    "Random Forest (Balanced)": rf_balanced,
+    "Logistic Regression": lr,
+    "Logistic Regression (Balanced)": lr_balanced,
 }
 plt.figure(figsize=(9, 7))
-for name, model in models_for_roc.items():
-    if name == 'Polynomial LR':
-        y_prob = model.predict_proba(x_test_poly)[:, 1]
+# for name, model in models_for_roc.items():
+#    if name == 'Polynomial LR':
+#        y_prob = model.predict_proba(x_test_poly)[:, 1]
+#    else:
+#        y_prob = model.predict_proba(x_test_selected)[:, 1]
+
+#    fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+#    roc_auc = auc(fpr, tpr)
+#    plt.plot(fpr, tpr, label=f'{name} (AUC = {roc_auc:.3f})', linewidth=2)
+
+for model_name, model in models_for_roc.items():
+
+    if model_name.startswith("Polynomial LR"):
+        X_test = x_test_poly
     else:
-        y_prob = model.predict_proba(x_test_selected)[:, 1]
-        
+        X_test = x_test_selected
+
+    y_prob = model.predict_proba(X_test)[:, 1]
+
     fpr, tpr, thresholds = roc_curve(y_test, y_prob)
     roc_auc = auc(fpr, tpr)
-    plt.plot(fpr, tpr, label=f'{name} (AUC = {roc_auc:.3f})', linewidth=2)
+
+    plt.plot(fpr, tpr, label=f"{model_name} (AUC = {roc_auc:.3f})")
 
 plt.plot([0, 1], [0, 1], 'k--', lw=2, label='Random Guess (AUC = 0.500)')
 
@@ -234,6 +288,7 @@ plt.ylabel('True Positive Rate (TPR)', fontsize=12)
 plt.title('ROC Curve Comparsion of Most Succesful Models', fontsize=14)
 plt.legend(loc="lower right", fontsize=11)
 plt.grid(True)
+plt.savefig("comparison_graphs/roc_curve.png", dpi=300, bbox_inches="tight")
 plt.show(block=False)
 
 # Model comparison table
@@ -249,7 +304,9 @@ models = {
     "Random Forest": (rf, x_test_selected),
     "Random Forest (Balanced)": (rf_balanced, x_test_selected),
     "Polynomial Logistic Regression": (poly_lr, x_test_poly),
+    "Polynomial Logistic Regression (Balanced)": (poly_lr_balanced, x_test_poly),
     "XGBoost": (xgb, x_test_selected),
+    "XGBoost (Balanced)": (xgb_balanced, x_test_selected),
     "Voting Classifier": (voting_clf, x_test_selected),
 }
 
@@ -303,6 +360,7 @@ for container in ax.containers:
     ax.bar_label(container, fmt="%.2f%%", padding=3)
 
 plt.tight_layout()
+plt.savefig("comparison_graphs/accuracy_comparison.png", dpi=300, bbox_inches="tight")
 plt.show(block=False)
 
 
@@ -326,6 +384,7 @@ for container in ax.containers:
     ax.bar_label(container, fmt="%.3f", padding=3)
 
 plt.tight_layout()
+plt.savefig("comparison_graphs/recall_comparison.png", dpi=300, bbox_inches="tight")
 plt.show(block=False)
 
 
@@ -349,7 +408,8 @@ for container in ax.containers:
     ax.bar_label(container, fmt="%.3f", padding=3)
 
 plt.tight_layout()
-plt.show()
+plt.savefig("comparison_graphs/f1_score_comparison.png", dpi=300, bbox_inches="tight")
+plt.show(block=False)
 
 '''
                           Model  Accuracy  Precision (Class 1)  Recall (Class 1)  F1-score (Class 1)

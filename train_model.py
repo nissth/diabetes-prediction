@@ -5,8 +5,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
-
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, ConfusionMatrixDisplay
+import matplotlib.pyplot as plt
 
 class DiabetesModelTrainer:
     def __init__(self, csv_path: str, artifact_dir: str = "artifacts"):
@@ -49,6 +49,21 @@ class DiabetesModelTrainer:
         self.model.fit(x_train_selected, y_train)
 
         preds = self.model.predict(x_test_selected)
+
+        # Confusion Matrix
+        os.makedirs(self.artifact_dir, exist_ok=True)
+
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ConfusionMatrixDisplay.from_predictions(
+            y_test,
+            preds,
+            display_labels=["No Diabetes", "Diabetes"], cmap="Blues", values_format="d", ax=ax)
+        plt.title("Confusion Matrix - Balanced Random Forest")
+        plt.tight_layout()
+        plt.savefig(os.path.join(self.artifact_dir, "confusion_matrix.png"), dpi=300, bbox_inches="tight")
+        plt.show(block=False)
+
         print(f"Accuracy : {accuracy_score(y_test, preds):.4f}")
         print(f"Precision: {precision_score(y_test, preds, pos_label=1):.4f}")
         print(f"Recall   : {recall_score(y_test, preds, pos_label=1):.4f}")
