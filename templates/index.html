@@ -150,7 +150,7 @@
             <p>Diabetes is a chronic disease that occurs either when the pancreas does not produce enough insulin or when the body cannot effectively use the insulin it produces. Insulin is a hormone that regulates blood glucose. Hyperglycaemia, also called raised blood glucose or raised blood sugar, is a common effect of uncontrolled diabetes and over time leads to serious damage to many of the body's systems, especially the nerves and blood vessels.</p>
             <p>In 2022, 14% of adults aged 18 years and older were living with diabetes, an increase from 7% in 1990. More than half (59%) of adults aged 30 years and over living with diabetes were not taking medication for their diabetes in 2022. Diabetes treatment coverage was lowest in low- and middle-income countries.</p>
             <p>In 2023, diabetes was the direct cause of 2.0 million deaths and 44% of all deaths due to diabetes occurred before the age of 70 years. Another 390 000 kidney disease deaths were caused by diabetes, and high blood glucose causes around 10% of cardiovascular deaths (1).</p>
-            <p>Since 2000, mortality rates from diabetes have been increasing. By contrast, the probability of dying from any one of the four main noncommunicable diseases (cardiovascular diseases, cancer, chronic respiratory diseases or diabetes) between the ages of 30 and 70 decreased by 21% globally between 2000 and 2023. </p>
+            <p>Since 2000, mortality rates from diabetes have been increasing. By contrast, the probability of dying from any one of the four main noncommunicable diseases (cardiovascular diseases, cancer, chronic respiratory diseases or diabetes) between the ages of 30 and 70 decreased by 21% globally between 2000 and 2023. [WHO] </p>
             <a href="#form-section" class="cta">Fill Out Form</a>
         </section>
 
@@ -234,8 +234,8 @@
                         <label for="Fruits">Fruits</label>
                         <select id="Fruits">
                             <option value="" disabled selected hidden>Select...</option>
-                            <option value="1">1 - Yes</option>
-                            <option value="0">0 - No</option>
+                            <option value="1">Yes</option>
+                            <option value="0">No</option>
                         </select>
                         <span class="hint">Consume fruit 1 or more times per day.</span>
                     </div>
@@ -364,13 +364,11 @@
                 return;
             }
 
-            // SVG Çember Hesaplamaları (Yarıçap r = 56, Çevre = 2 * π * 56 ≈ 351.86)
             const radius = 56;
             const circumference = 2 * Math.PI * radius;
             const clampedProb = Math.max(0, Math.min(100, Number(probability)));
             const targetOffset = circumference - (clampedProb / 100) * circumference;
 
-            // Risk durumuna göre halka rengi (Yüksek riskte görseldeki gibi canlı turuncu/kırmızı, düşükte yeşil)
             const strokeColor = isHighRisk ? "#f97316" : "#10b981";
 
             container.innerHTML = `
